@@ -47,15 +47,11 @@ window.DEMO = {
     }
   ],
   greetings: [
-    "主人好～我等你很久了",
-    "今天也要开心哦！",
+    "主人，我在呢～",
+    "今天也来看我啦",
     "摸摸我嘛～",
-    "外面是不是有流浪小伙伴？",
-    "给你准备了一个抱抱"
+    "想你了，陪我玩一会儿",
+    "我一直都在这里"
   ],
-  techRefs: {
-    match: "UnLostPaws / Meowfinder / PetFace",
-    video: "LivePortrait / BarkReels",
-    pet: "interacting_bear / make-your-pet"
-  }
+  defaultAvatar: "./assets/dog2.jpg"
 };

@@ -10,6 +10,11 @@
     discoverPhoto: null,
     matching: false,
     matched: false,
+    sourcePhoto: null,
+    avatarReady: false,
+    avatarProgress: 0,
+    generatingAvatar: false,
+    petName: "小宝",
     reelPhoto: null,
     reelProgress: 0,
     reelReady: false,
@@ -19,7 +24,8 @@
     petEnergy: 80,
     bubble: "",
     talking: false,
-    fileTarget: null
+    fileTarget: null,
+    dayStreak: 1
   };
 
   let reelRaf = 0;
@@ -50,6 +56,8 @@
     [...tabbar.querySelectorAll(".tab")].forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.route === route);
     });
+    // show tabbar for main routes; discover is nested
+    tabbar.style.display = ["home", "avatar", "reel", "companion"].includes(route) ? "grid" : "none";
     cancelAnimationFrame(reelRaf);
     state.reelPlaying = false;
     render();
@@ -67,6 +75,10 @@
     return list[Math.floor(Math.random() * list.length)];
   }
 
+  function avatarSrc() {
+    return state.avatarReady && state.sourcePhoto ? state.sourcePhoto : null;
+  }
+
   function speak(text) {
     state.bubble = text;
     state.talking = true;
@@ -79,22 +91,33 @@
   }
 
   function renderHome() {
+    const hasAvatar = !!avatarSrc();
     return `
       <section class="hero-home">
         <img src="./assets/hero.jpg" alt="宠遇" />
         <div class="hero-copy">
           <h2 class="brand">宠遇</h2>
-          <p>发现身边的流浪小生命<br />用虚拟陪伴，留下一份温度</p>
-          <button class="btn btn-accent" data-action="go" data-route="discover">开始发现</button>
+          <p>TA 不在身边，陪伴却可以留下<br />用一张照片，生成专属虚拟形象</p>
+          <button class="btn btn-accent" data-action="go" data-route="${hasAvatar ? "companion" : "avatar"}">
+            ${hasAvatar ? "去陪伴 TA" : "生成虚拟形象"}
+          </button>
         </div>
       </section>
       <div class="home-body">
         <div class="feature-row">
-          <button class="feature" data-action="go" data-route="discover">
-            <div class="feature-ico">◎</div>
+          <button class="feature" data-action="go" data-route="avatar">
+            <div class="feature-ico">◇</div>
             <div>
-              <h3>发现相似流浪动物</h3>
-              <p>拍照上传，按地区推荐相似个体</p>
+              <h3>生成宠物虚拟形象</h3>
+              <p>上传照片，留下专属的 TA</p>
+            </div>
+            <span class="go">›</span>
+          </button>
+          <button class="feature" data-action="go" data-route="companion">
+            <div class="feature-ico">♥</div>
+            <div>
+              <h3>每天逗 TA 玩</h3>
+              <p>打招呼、摸摸、喂食，情绪陪伴</p>
             </div>
             <span class="go">›</span>
           </button>
@@ -106,15 +129,52 @@
             </div>
             <span class="go">›</span>
           </button>
-          <button class="feature" data-action="go" data-route="companion">
-            <div class="feature-ico">♥</div>
+          <button class="feature feature-soft" data-action="go" data-route="discover">
+            <div class="feature-ico">◎</div>
             <div>
-              <h3>虚拟宠物陪伴</h3>
-              <p>打招呼、摸摸、喂食，给情绪价值</p>
+              <h3>发现相似流浪动物</h3>
+              <p>附加能力：拍照匹配 + 地区</p>
             </div>
             <span class="go">›</span>
           </button>
         </div>
+      </div>
+    `;
+  }
+
+  function renderAvatar() {
+    const preview = state.sourcePhoto
+      ? `<img src="${state.sourcePhoto}" alt="宠物照片" />
+         ${state.generatingAvatar ? `<div class="scan-overlay"><div class="scan-line"></div>正在生成虚拟形象…</div>` : ""}
+         ${state.avatarReady && !state.generatingAvatar ? `<div class="ready-badge">虚拟形象已生成</div>` : ""}`
+      : `<p class="big">📷</p><p class="hint">上传宠物照片<br />生成 TA 的虚拟形象</p>`;
+
+    return `
+      <div class="page-pad">
+        <h2 class="page-title">形象</h2>
+        <p class="page-sub">给宠物不在了的主人：用一张照片，生成可以每天陪伴你的虚拟形象。</p>
+        <div class="upload-zone ${state.sourcePhoto ? "has-preview" : ""}" data-action="pick-avatar">
+          ${preview}
+        </div>
+        ${state.generatingAvatar ? `
+          <div class="progress-bar"><i style="width:${state.avatarProgress}%"></i></div>
+          <p class="page-sub" style="margin-top:0">生成中 ${state.avatarProgress}%…</p>
+        ` : ""}
+        <label class="name-field">
+          <span>宠物小名</span>
+          <input type="text" id="pet-name-input" value="${state.petName}" maxlength="8" placeholder="例如：小宝" />
+        </label>
+        <div class="upload-actions">
+          <button class="btn btn-ghost" data-action="sample-avatar">用示例照片</button>
+          <button class="btn btn-primary" data-action="gen-avatar" ${!state.sourcePhoto || state.generatingAvatar ? "disabled" : ""}>
+            ${state.avatarReady ? "重新生成" : "生成虚拟形象"}
+          </button>
+        </div>
+        ${state.avatarReady ? `
+          <button class="btn btn-accent btn-block" style="margin-top:10px" data-action="go" data-route="companion">
+            去陪伴「${state.petName}」
+          </button>
+        ` : ""}
       </div>
     `;
   }
@@ -148,8 +208,11 @@
 
     return `
       <div class="page-pad">
-        <h2 class="page-title">发现</h2>
-        <p class="page-sub">上传照片，系统自动识别相似流浪动物，并结合地区给出推荐。</p>
+        <div class="page-head">
+          <button class="back" data-action="go" data-route="home">←</button>
+          <h2 class="page-title" style="margin:0">发现</h2>
+        </div>
+        <p class="page-sub">附加能力：上传照片，按地区推荐相似流浪动物。</p>
         <div class="chips">
           ${DEMO.regions.map((r) => `
             <button class="chip ${state.region === r ? "active" : ""}" data-action="region" data-region="${r}">${r}</button>
@@ -174,7 +237,7 @@
     return `
       <div class="page-pad">
         <h2 class="page-title">成片</h2>
-        <p class="page-sub">上传宠物照片，生成会呼吸、会眨眼的短视频预览。</p>
+        <p class="page-sub">上传宠物照片，生成会呼吸、会动的短视频预览。</p>
         <div class="reel-stage">
           <canvas id="reel-canvas" width="720" height="960"></canvas>
           <div class="reel-badge">${state.reelReady ? (state.reelPlaying ? "播放中" : "预览就绪") : has ? "等待生成" : "等待上传"}</div>
@@ -185,7 +248,7 @@
         ` : ""}
         <div class="upload-actions">
           <button class="btn btn-ghost" data-action="pick-reel">上传照片</button>
-          <button class="btn btn-ghost" data-action="sample-reel">示例宠物</button>
+          <button class="btn btn-ghost" data-action="sample-reel">${avatarSrc() ? "用虚拟形象" : "示例宠物"}</button>
         </div>
         <div class="upload-actions" style="margin-top:8px">
           <button class="btn btn-primary" data-action="gen-reel" ${!has || (state.reelProgress > 0 && state.reelProgress < 100) ? "disabled" : ""}>
@@ -200,50 +263,78 @@
   }
 
   function renderCompanion() {
+    const src = avatarSrc();
+    const petFace = src
+      ? `<div class="pet-avatar ${state.talking ? "talking" : ""}" data-action="pet-tap" title="摸摸我">
+           <img src="${src}" alt="${state.petName}" />
+           <span class="pet-glow"></span>
+         </div>`
+      : `<div class="pet-body ${state.talking ? "talking" : ""}" data-action="pet-tap" title="摸摸我">
+           <div class="pet-ear l"></div>
+           <div class="pet-ear r"></div>
+           <div class="pet-eye l"></div>
+           <div class="pet-eye r"></div>
+           <div class="pet-nose"></div>
+           <div class="pet-mouth"></div>
+         </div>`;
+
     return `
       <div class="companion-sky">
+        <div class="day-chip">已陪伴第 ${state.dayStreak} 天</div>
         ${state.bubble ? `<div class="bubble">${state.bubble}</div>` : ""}
-        <div class="pet-stage">
-          <div class="pet-body ${state.talking ? "talking" : ""}" data-action="pet-tap" title="摸摸我">
-            <div class="pet-ear l"></div>
-            <div class="pet-ear r"></div>
-            <div class="pet-eye l"></div>
-            <div class="pet-eye r"></div>
-            <div class="pet-nose"></div>
-            <div class="pet-mouth"></div>
-          </div>
+        <div class="pet-stage ${src ? "with-photo" : ""}">
+          ${petFace}
+          <p class="pet-name-tag">${src ? state.petName : "先去生成形象"}</p>
         </div>
       </div>
-      <div class="stats">
-        <div class="stat"><b>${state.petMood}</b><span>心情</span></div>
-        <div class="stat"><b>${state.petHunger}</b><span>饱食</span></div>
-        <div class="stat"><b>${state.petEnergy}</b><span>精力</span></div>
-      </div>
-      <div class="action-row">
-        <button class="btn btn-primary" data-action="greet">打招呼</button>
-        <button class="btn btn-ghost" data-action="feed">喂食</button>
-        <button class="btn btn-accent" data-action="play-pet">玩耍</button>
-      </div>
-      <p class="page-sub" style="padding:0 16px 20px;text-align:center">点宠物身体也可以互动～ 提供情感陪伴与问候</p>
+      ${!src ? `
+        <div class="page-pad">
+          <button class="btn btn-primary btn-block" data-action="go" data-route="avatar">上传照片生成虚拟形象</button>
+          <p class="page-sub" style="text-align:center;margin-top:10px">生成后，每天都可以来逗 TA 玩</p>
+        </div>
+      ` : `
+        <div class="stats">
+          <div class="stat"><b>${state.petMood}</b><span>心情</span></div>
+          <div class="stat"><b>${state.petHunger}</b><span>饱食</span></div>
+          <div class="stat"><b>${state.petEnergy}</b><span>精力</span></div>
+        </div>
+        <div class="action-row">
+          <button class="btn btn-primary" data-action="greet">打招呼</button>
+          <button class="btn btn-ghost" data-action="feed">喂食</button>
+          <button class="btn btn-accent" data-action="play-pet">逗它玩</button>
+        </div>
+        <p class="page-sub" style="padding:0 16px 20px;text-align:center">点头像也可以互动 · 每天来陪陪「${state.petName}」</p>
+      `}
     `;
   }
 
   function render() {
     const map = {
       home: renderHome,
+      avatar: renderAvatar,
       discover: renderDiscover,
       reel: renderReel,
       companion: renderCompanion
     };
     screen.innerHTML = (map[state.route] || renderHome)();
+
+    const nameInput = document.getElementById("pet-name-input");
+    if (nameInput) {
+      nameInput.addEventListener("change", () => {
+        state.petName = nameInput.value.trim() || "小宝";
+      });
+      nameInput.addEventListener("blur", () => {
+        state.petName = nameInput.value.trim() || "小宝";
+      });
+    }
+
     if (state.route === "reel") {
       requestAnimationFrame(() => {
         drawReelFrame(0);
         if (state.reelPlaying) playReel();
       });
     }
-    if (state.route === "companion" && !state.bubble) {
-      // first enter greeting once per session
+    if (state.route === "companion" && avatarSrc() && !state.bubble) {
       if (!render._greeted) {
         render._greeted = true;
         setTimeout(() => speak(pickGreeting()), 400);
@@ -303,14 +394,12 @@
 
     ctx.drawImage(img, dx, dy, dw, dh);
 
-    // soft vignette
     const g = ctx.createRadialGradient(w / 2, h / 2, w * 0.2, w / 2, h / 2, w * 0.75);
     g.addColorStop(0, "rgba(0,0,0,0)");
     g.addColorStop(1, "rgba(0,0,0,0.28)");
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
 
-    // blink shutter occasionally when ready
     if (state.reelReady) {
       const blink = (Math.sin(t * 0.004) + 1) / 2;
       if (blink > 0.97) {
@@ -348,6 +437,34 @@
     }, 1800);
   }
 
+  function genAvatar() {
+    if (!state.sourcePhoto || state.generatingAvatar) return;
+    const nameInput = document.getElementById("pet-name-input");
+    if (nameInput) state.petName = nameInput.value.trim() || "小宝";
+    state.generatingAvatar = true;
+    state.avatarReady = false;
+    state.avatarProgress = 4;
+    render._greeted = false;
+    render();
+    const timer = setInterval(() => {
+      state.avatarProgress = Math.min(100, state.avatarProgress + 10 + Math.floor(Math.random() * 12));
+      const bar = document.querySelector(".progress-bar > i");
+      if (bar) bar.style.width = `${state.avatarProgress}%`;
+      if (state.avatarProgress >= 100) {
+        clearInterval(timer);
+        state.generatingAvatar = false;
+        state.avatarReady = true;
+        state.avatarProgress = 100;
+        state.reelPhoto = state.sourcePhoto;
+        state.reelReady = false;
+        state.reelProgress = 0;
+        reelImg = null;
+        render();
+        toast(`「${state.petName}」的形象已生成`);
+      }
+    }, 200);
+  }
+
   function genReel() {
     if (!state.reelPhoto) return;
     state.reelReady = false;
@@ -358,8 +475,6 @@
       state.reelProgress = Math.min(100, state.reelProgress + 8 + Math.floor(Math.random() * 10));
       const bar = document.querySelector(".progress-bar > i");
       if (bar) bar.style.width = `${state.reelProgress}%`;
-      const sub = document.querySelector(".page-sub");
-      if (sub && state.reelProgress < 100) sub.textContent = `生成中 ${state.reelProgress}%…`;
       if (state.reelProgress >= 100) {
         clearInterval(timer);
         state.reelReady = true;
@@ -395,6 +510,12 @@
       state.reelPlaying = false;
       reelImg = null;
       render();
+    } else if (state.fileTarget === "avatar") {
+      state.sourcePhoto = data;
+      state.avatarReady = false;
+      state.avatarProgress = 0;
+      render._greeted = false;
+      render();
     }
   });
 
@@ -428,19 +549,35 @@
       return;
     }
     if (action === "run-match") return runMatch();
+    if (action === "pick-avatar") {
+      state.fileTarget = "avatar";
+      fileInput.click();
+      return;
+    }
+    if (action === "sample-avatar") {
+      state.sourcePhoto = DEMO.defaultAvatar;
+      state.avatarReady = false;
+      state.avatarProgress = 0;
+      state.petName = "豆豆";
+      render._greeted = false;
+      render();
+      toast("已载入示例照片");
+      return;
+    }
+    if (action === "gen-avatar") return genAvatar();
     if (action === "pick-reel") {
       state.fileTarget = "reel";
       fileInput.click();
       return;
     }
     if (action === "sample-reel") {
-      state.reelPhoto = "./assets/dog2.jpg";
+      state.reelPhoto = avatarSrc() || "./assets/dog2.jpg";
       state.reelReady = false;
       state.reelProgress = 0;
       state.reelPlaying = false;
       reelImg = null;
       render();
-      toast("已载入示例宠物");
+      toast(avatarSrc() ? "已使用虚拟形象" : "已载入示例宠物");
       return;
     }
     if (action === "gen-reel") return genReel();
@@ -465,11 +602,16 @@
     if (action === "play-pet") {
       state.petEnergy = Math.max(20, state.petEnergy - 8);
       state.petMood = Math.min(100, state.petMood + 8);
+      state.dayStreak = Math.min(99, state.dayStreak);
       speak("好好玩！再来一次！");
-      toast("玩耍中");
+      toast("逗它玩");
       return;
     }
     if (action === "pet-tap") {
+      if (!avatarSrc()) {
+        setRoute("avatar");
+        return;
+      }
       state.petMood = Math.min(100, state.petMood + 2);
       speak("嘿嘿，好舒服～");
     }
