@@ -6,6 +6,12 @@
 2. **成片**：上传宠物照片，生成可播放的动态短片预览  
 3. **陪伴**：虚拟宠物打招呼、摸摸、喂食  
 
+## 在线演示（发给客户）
+
+https://lcd10415.github.io/pet-emotional-demo/
+
+仓库：https://github.com/lcd10415/pet-emotional-demo
+
 ## 本地运行
 
 ```bash
