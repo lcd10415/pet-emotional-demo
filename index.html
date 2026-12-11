@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>宠遇 · 客户演示 Demo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/app.css" />
+</head>
+<body>
+  <div class="stage">
+    <aside class="pitch">
+      <p class="pitch-kicker">客户演示原型 · 可点击</p>
+      <h1>宠遇</h1>
+      <p class="pitch-tagline">流浪动物识别 · 宠物成片 · 虚拟陪伴</p>
+      <p class="pitch-desc">按客户需求做的可点击演示：拍照找相似流浪动物（含地区）、上传宠物照生成短视频、虚拟宠打招呼互动。右侧手机框可直接点给客户看。</p>
+      <ul class="pitch-points">
+        <li><b>发现</b> — 上传照片 → 相似匹配 + 地区</li>
+        <li><b>成片</b> — 宠物照片 → 动态短视频预览</li>
+        <li><b>陪伴</b> — 虚拟宠问候、摸一摸、喂食</li>
+      </ul>
+      <p class="pitch-note">建议演示顺序：首页 → 发现（示例照片识别）→ 成片（生成并播放）→ 陪伴（打招呼 / 喂食）。</p>
+    </aside>
+
+    <div class="phone">
+      <div class="phone-notch" aria-hidden="true"></div>
+      <div class="app" id="app">
+        <header class="status-bar">
+          <span id="clock">09:41</span>
+          <span class="status-icons">5G · 100%</span>
+        </header>
+        <main class="screen" id="screen"></main>
+        <nav class="tabbar" id="tabbar">
+          <button type="button" data-route="home" class="tab active"><span class="tab-ico">⌂</span>首页</button>
+          <button type="button" data-route="discover" class="tab"><span class="tab-ico">◎</span>发现</button>
+          <button type="button" data-route="reel" class="tab"><span class="tab-ico">▷</span>成片</button>
+          <button type="button" data-route="companion" class="tab"><span class="tab-ico">♥</span>陪伴</button>
+        </nav>
+      </div>
+    </div>
+  </div>
+
+  <input type="file" id="file-input" accept="image/*" hidden />
+  <script src="./js/mock.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>
